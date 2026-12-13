@@ -1,5 +1,4 @@
 # Smart Support & Lead Triage System (n8n + MCP)
-
 A dual-workflow **n8n** automation system that ingests incoming customer and lead inquiries via webhook, classifies intent and urgency with a structured-output AI agent, routes requests through a `Switch` node, and grounds responses using a **Model Context Protocol (MCP)** server connected to Google Sheets.
 
 ## Architecture Overview
