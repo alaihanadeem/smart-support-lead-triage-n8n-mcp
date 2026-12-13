@@ -1,4 +1,5 @@
 # Smart Support & Lead Triage System (n8n + MCP)
+
 A dual-workflow **n8n** automation system that ingests incoming customer and lead inquiries via webhook, classifies intent and urgency with a structured-output AI agent, routes requests through a `Switch` node, and grounds responses using a **Model Context Protocol (MCP)** server connected to Google Sheets.
 
 ## Architecture Overview
@@ -21,15 +22,14 @@ A dual-workflow **n8n** automation system that ingests incoming customer and lea
 - `README.md` — Project overview, architecture, and setup guide
 - `.env.example` — Placeholder configuration values (no secrets or live IDs)
 - `workflows/` — Sanitized n8n workflow JSON exports
-- `docs/architecture.md` — Detailed node flow, routing rules, and MCP tool behavior
-- `samples/sample-requests.json` — Sanitized sample webhook payloads and expected outcomes
+- `docs/` — Detailed node flow, routing rules, MCP tool behavior (`architecture.md`), and sanitized sample webhook payloads (`sample-requests.json`)
 
 ## Setup & Testing
 
 1. Import both JSON files from `workflows/` into your n8n instance.
 2. In **Support Knowledge MCP Server**, link your Google Sheets OAuth2 credential and select your FAQ/pricing spreadsheet and sheet tab.
 3. In **Smart Support & Lead Triage Agent**, connect your OpenAI chat model credential and update `MCP Client Tool` (`sseEndpoint`) to point to your active MCP server endpoint.
-4. Activate both workflows and send the payloads in `samples/sample-requests.json` to your `triage-agent` webhook URL to verify routing and tool calls.
+4. Activate both workflows and send the payloads in `docs/sample-requests.json` to your `triage-agent` webhook URL to verify routing and tool calls.
 
 ## Related Credentials
 
