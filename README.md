@@ -12,10 +12,12 @@ A dual-workflow **n8n** automation system that ingests incoming customer and lea
      - **Escalate to Human** (`priority == "high"` or `requiresHumanReview == true`) $\rightarrow$ `Human Escalation Handler` (`ESCALATED_TO_HUMAN_QUEUE`)
      - **Qualified Lead** (`category == "sales_lead"`) $\rightarrow$ `Sales Lead Handler` (`LOGGED_TO_CRM_AND_DRAFTED_REPLY`)
      - **Fallback / Standard** $\rightarrow$ `Standard Support Handler` (`AUTO_RESOLVED_STANDARD_SUPPORT`)
+<img width="1917" height="836" alt="triage-agent-workflow" src="https://github.com/user-attachments/assets/2d6c7785-6447-4250-a737-ae73f5792a7c" />
 
 2. **Support Knowledge MCP Server (`workflows/support-knowledge-mcp-server.sanitized.json`)**
    - Triggered via `MCP Server Trigger1` (`support-knowledge-mcp`).
    - Exposes `Company FAQ Sheet Lookup` (reads FAQ and pricing rows from a Google Sheet) and `Pricing & Refund Calculator1` (calculator tool for quotes, discounts, and refunds).
+<img width="1917" height="856" alt="mcp-server-workflow" src="https://github.com/user-attachments/assets/541b89ea-ade9-458e-b71c-3a918d67ec0f" />
 
 ## Repository Structure
 
