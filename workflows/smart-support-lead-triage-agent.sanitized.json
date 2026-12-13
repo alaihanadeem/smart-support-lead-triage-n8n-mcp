@@ -1,0 +1,432 @@
+{
+  "name": "Smart Support & Lead Triage Agent (MCP + Structured Routing)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triage-agent",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "b5367d9a-e611-4568-9187-b5af60be8614",
+      "name": "Inbound Inquiry Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        160
+      ],
+      "webhookId": "YOUR_TRIAGE_WEBHOOK_ID"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-1",
+              "name": "sessionId",
+              "value": "={{ $json.body.sessionId || $json.body.email || 'guest-session' }}",
+              "type": "string"
+            },
+            {
+              "id": "field-2",
+              "name": "senderName",
+              "value": "={{ $json.body.name || 'Unknown User' }}",
+              "type": "string"
+            },
+            {
+              "id": "field-3",
+              "name": "senderEmail",
+              "value": "={{ $json.body.email || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "field-4",
+              "name": "userMessage",
+              "value": "={{ $json.body.message || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1228a249-bb31-4c47-a354-42ae45479a02",
+      "name": "Normalize Input Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sender Name: {{ $json.senderName }}\nSender Email: {{ $json.senderEmail }}\nMessage: {{ $json.userMessage }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a Smart Support & Lead Triage AI Agent.\n\nYour job:\n1. Analyze the incoming message from the user (including sender name, email, and message content).\n2. Always call connected MCP tools first whenever a question involves pricing, plans, discounts, refunds, billing, policies, order status, or account/CRM details.\n3. Use the calculator tool for any math (seat totals, annual discounts, proration, or refund amounts) instead of calculating manually.\n4. Classify the request into one exact lowercase string: 'sales_lead', 'technical_support', 'billing_urgent', or 'general'.\n5. Assign an exact lowercase priority level: 'high' (billing issues, outages, enterprise sales leads, angry customers), 'medium', or 'low'.\n6. Set requiresHumanReview to true if the request involves refunds, security, legal complaints, escalations, missing policy/pricing data, or low confidence; otherwise false.\n7. Provide a concise summary, a helpful and accurate suggestedReply grounded only in confirmed tool outputs and facts, and a confidenceScore between 0 and 1.\n\nRules:\n- Never invent policies, features, or pricing not confirmed by your tools.\n- If exact details are missing from your tools, do not guess—set requiresHumanReview to true and note that a team member will follow up."
+        }
+      },
+      "id": "f0c49d1a-8dab-436f-aca5-52f1088862d2",
+      "name": "AI Triage Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        480,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "f95a429e-ba30-4e1f-87bd-f6671bdc5ad7",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        400
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Normalize Input Fields').item.json.sessionId }}"
+      },
+      "id": "a874db20-a7fa-4f51-948c-8bfb363a7d96",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "sseEndpoint": "https://your-n8n-instance.app.n8n.cloud/mcp/support-knowledge-mcp/sse",
+        "options": {}
+      },
+      "id": "f8fdf8d5-5b9d-4435-ba45-3ce842ab3a85",
+      "name": "MCP Client Tool",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1,
+      "position": [
+        656,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"category\": \"sales_lead\",\n  \"priority\": \"high\",\n  \"requiresHumanReview\": false,\n  \"summary\": \"Enterprise prospect asking for custom pricing for 40 seats.\",\n  \"suggestedReply\": \"Thanks for reaching out! We would love to help set up a custom plan for your 40-person team.\",\n  \"confidenceScore\": 0.92\n}"
+      },
+      "id": "b2438547-3e28-4d92-9062-021b2cbe067d",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        816,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.priority }}",
+                    "rightValue": "high",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "0c7574b5-5265-4ecb-9671-87229a5321b6"
+                  },
+                  {
+                    "leftValue": "={{ $json.output.requiresHumanReview }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "6c8468b1-016f-4b23-a5d6-caeb2829eddd"
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "Escalate to Human"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output.category }}",
+                    "rightValue": "sales_lead",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2b1e811a-fda6-45a8-9c6c-1f4430b6c7a6"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Qualified Lead"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "2958d845-1d57-45ba-b69f-c7624ab26b5c",
+      "name": "Route by Priority & Intent",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        816,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "esc-1",
+              "name": "actionTaken",
+              "value": "ESCALATED_TO_HUMAN_QUEUE",
+              "type": "string"
+            },
+            {
+              "id": "esc-2",
+              "name": "triageResult",
+              "value": "={{ $json.output }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dc89f718-2535-47e8-95f3-a4d91a018d1a",
+      "name": "Human Escalation Handler",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "lead-1",
+              "name": "actionTaken",
+              "value": "LOGGED_TO_CRM_AND_DRAFTED_REPLY",
+              "type": "string"
+            },
+            {
+              "id": "lead-2",
+              "name": "triageResult",
+              "value": "={{ $json.output }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5c9ce166-029c-432a-b006-c210ef302616",
+      "name": "Sales Lead Handler",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "std-1",
+              "name": "actionTaken",
+              "value": "AUTO_RESOLVED_STANDARD_SUPPORT",
+              "type": "string"
+            },
+            {
+              "id": "std-2",
+              "name": "triageResult",
+              "value": "={{ $json.output }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "de6afd39-7a00-4a86-a912-cdd3166ab873",
+      "name": "Standard Support Handler",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1120,
+        368
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Inbound Inquiry Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Input Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Triage Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Triage Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Triage Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client Tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Triage Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Triage Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Triage Agent": {
+      "main": [
+        [
+          {
+            "node": "Route by Priority & Intent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Priority & Intent": {
+      "main": [
+        [
+          {
+            "node": "Human Escalation Handler",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sales Lead Handler",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Standard Support Handler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "SANITIZED_VERSION_ID",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "YOUR_N8N_INSTANCE_ID"
+  },
+  "nodeGroups": [],
+  "id": "YOUR_WORKFLOW_ID",
+  "tags": []
+}
