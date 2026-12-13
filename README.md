@@ -1,2 +1,38 @@
-# smart-support-lead-triage-n8n-mcp
-Production-ready n8n + MCP multi-workflow system for automated customer support triage, lead qualification, human escalation, and Google Sheets FAQ/pricing grounding.
+# Smart Support & Lead Triage System (n8n + MCP)
+
+A dual-workflow **n8n** automation system that ingests incoming customer and lead inquiries via webhook, classifies intent and urgency with a structured-output AI agent, routes requests through a `Switch` node, and grounds responses using a **Model Context Protocol (MCP)** server connected to Google Sheets.
+
+## Architecture Overview
+
+1. **Smart Support & Lead Triage Agent (`workflows/smart-support-lead-triage-agent.sanitized.json`)**
+   - Receives `POST` inquiries on the `triage-agent` webhook (`Inbound Inquiry Webhook`).
+   - Normalizes `sessionId`, `senderName`, `senderEmail`, and `userMessage` (`Normalize Input Fields`).
+   - Runs `AI Triage Agent` (`gpt-4o-mini`) with `Conversation Memory`, `MCP Client Tool`, and `Structured Output Parser` to return `category` (`sales_lead`, `technical_support`, `billing_urgent`, `general`), `priority` (`high`, `medium`, `low`), `requiresHumanReview`, `summary`, `suggestedReply`, and `confidenceScore`.
+   - Routes outputs via `Route by Priority & Intent` into:
+     - **Escalate to Human** (`priority == "high"` or `requiresHumanReview == true`) $\rightarrow$ `Human Escalation Handler` (`ESCALATED_TO_HUMAN_QUEUE`)
+     - **Qualified Lead** (`category == "sales_lead"`) $\rightarrow$ `Sales Lead Handler` (`LOGGED_TO_CRM_AND_DRAFTED_REPLY`)
+     - **Fallback / Standard** $\rightarrow$ `Standard Support Handler` (`AUTO_RESOLVED_STANDARD_SUPPORT`)
+
+2. **Support Knowledge MCP Server (`workflows/support-knowledge-mcp-server.sanitized.json`)**
+   - Triggered via `MCP Server Trigger1` (`support-knowledge-mcp`).
+   - Exposes `Company FAQ Sheet Lookup` (reads FAQ and pricing rows from a Google Sheet) and `Pricing & Refund Calculator1` (calculator tool for quotes, discounts, and refunds).
+
+## Repository Structure
+
+- `README.md` — Project overview, architecture, and setup guide
+- `.env.example` — Placeholder configuration values (no secrets or live IDs)
+- `workflows/` — Sanitized n8n workflow JSON exports
+- `docs/architecture.md` — Detailed node flow, routing rules, and MCP tool behavior
+- `samples/sample-requests.json` — Sanitized sample webhook payloads and expected outcomes
+
+## Setup & Testing
+
+1. Import both JSON files from `workflows/` into your n8n instance.
+2. In **Support Knowledge MCP Server**, link your Google Sheets OAuth2 credential and select your FAQ/pricing spreadsheet and sheet tab.
+3. In **Smart Support & Lead Triage Agent**, connect your OpenAI chat model credential and update `MCP Client Tool` (`sseEndpoint`) to point to your active MCP server endpoint.
+4. Activate both workflows and send the payloads in `samples/sample-requests.json` to your `triage-agent` webhook URL to verify routing and tool calls.
+
+## Related Credentials
+
+- **n8n Course: No Code AI Agent Builder** — Simplilearn (Credential ID: `11159522`, Dec. 2026)
+- **Introduction to Model Context Protocol** — Claude Academy (Dec. 2026)
