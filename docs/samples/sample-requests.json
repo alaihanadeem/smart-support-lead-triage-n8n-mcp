@@ -1,0 +1,32 @@
+{
+  "qualified_lead_example": {
+    "request": {
+      "sessionId": "demo-session-101",
+      "name": "Tariq Mahmood",
+      "email": "tariq.example@company.test",
+      "message": "Hi, we have a team of 25 people and want to know your annual team pricing and onboarding details."
+    },
+    "expectedRoute": "Qualified Lead -> Sales Lead Handler",
+    "expectedActionTaken": "LOGGED_TO_CRM_AND_DRAFTED_REPLY"
+  },
+  "high_priority_escalation_example": {
+    "request": {
+      "sessionId": "demo-session-102",
+      "name": "Sana Siddiqui",
+      "email": "sana.example@company.test",
+      "message": "We were double-charged on our invoice this morning and need an urgent refund check."
+    },
+    "expectedRoute": "Escalate to Human -> Human Escalation Handler",
+    "expectedActionTaken": "ESCALATED_TO_HUMAN_QUEUE"
+  },
+  "standard_support_example": {
+    "request": {
+      "sessionId": "demo-session-103",
+      "name": "Bilal Raza",
+      "email": "bilal.example@company.test",
+      "message": "Where can I reset my workspace notification preferences?"
+    },
+    "expectedRoute": "Fallback -> Standard Support Handler",
+    "expectedActionTaken": "AUTO_RESOLVED_STANDARD_SUPPORT"
+  }
+}
